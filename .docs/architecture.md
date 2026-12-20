@@ -36,8 +36,9 @@ FPSController (CharacterBody3D)
           CameraPivotLanding
             CameraPivotBobbing
               CameraPivotShake
-                Camera (Camera3D)
-                  Hands (FPSControllerHands)
+                  CameraPivotTransition
+                    Camera (Camera3D)
+                      Hands (FPSControllerHands)
   Collision (CollisionShape3D)
   RayCeilingAbove (RayCast3D)
 ```
@@ -75,12 +76,15 @@ matters; “standalone” does not mean “no project configuration.”
 
 ## Lifecycle
 
-Godot calls `_enter_tree()` before evaluating `@onready` fields; children become
-ready before their parent. The current character accesses its onready rig
-reference in `_enter_tree()`, which is a known mismatch with that lifecycle.
-See [initialization caveats](troubleshooting.md#current-source-initialization-caveats).
+Godot readies child nodes before their parent. The camera rig initializes its
+own Data, FOV, effects, and camera state in `_ready()`. The character's `_ready()`
+applies its initial rig input lock, but does not call `update()`.
 
-After valid references are available, the intended startup responsibilities are:
+After the character is ready, the host must call `FPSController.update()` once
+to initialize missing resources, apply the capsule/ray/masks/snap settings,
+update the rig, enable character processing, and emit `updated(true)` or
+`updated(false)` for invalid capsule dimensions. The static character factory
+assigns resources but does not call this method.
 
 ```mermaid
 sequenceDiagram
@@ -88,16 +92,14 @@ sequenceDiagram
     participant Body as Character
     participant Rig
     Host->>Body: Add instanced scene
-    Note over Body,Rig: Early input lock must resolve nodes before onready
-    Rig->>Rig: Apply follow mode; update Data/FOV/effects
-    Rig->>Rig: Apply current camera and optional capture
-    Body->>Body: Apply capsule, masks, eye height, floor snap
-    Body->>Rig: Update rig and apply disabled-input policy
+    Rig->>Rig: _ready() creates missing camera Data and applies rig settings
+    Rig->>Rig: Apply current camera and optional mouse capture
+    Body->>Rig: _ready() applies initial input lock
+    Host->>Body: Call update() after readiness
+    Body->>Body: Create missing Data and apply capsule/ray/masks/snap
+    Body->>Rig: Assign camera Data and update rig
     Body-->>Host: updated(true/false)
 ```
-
-This diagram explains ownership and intended order; it is not evidence that the
-current initialization mismatch has been fixed.
 
 ## Physics flow
 

@@ -2,41 +2,26 @@
 
 [Documentation map](index.md) | [Setup](getting-started.md) | [API reference](scripting.md)
 
-This page distinguishes configuration mistakes from caveats present in the
-current source. The documentation task does not change those scripts.
+## Character initialization
 
-## Current-source initialization caveats
+The character scene and `FPSController.instantiate()` do not call
+`FPSController.update()` automatically. The character's `_ready()` only applies
+the initial camera input lock. After the character enters the tree and becomes
+ready, call `update()` once from the host. Calling it before readiness returns
+without applying configuration.
 
-### Character fails in `_enter_tree()`
+Without that call, the character's Data defaults, collision dimensions and
+masks, eye height, floor snap, rig settings, and processing state are not
+initialized by the character. The rig's own `_ready()` still initializes the
+camera independently. See [getting started](getting-started.md#applying-edits).
 
-The current character declares `camera_rig` with `@onready`, but reads it in
-`_enter_tree()`. Godot has not evaluated onready fields yet, so the reference can
-be null at that point. This is a source initialization-order issue, not a missing
-Input Map binding or bad capsule setting.
+## Camera factory with a wrong scene root
 
-The source needs an early node lookup or a lifecycle adjustment that preserves
-the intended pre-capture input lock. Moving everything blindly to parent
-`_ready()` changes ordering because the child rig becomes ready first.
-
-### Factory with camera Data fails
-
-`FPSController.instantiate(..., camera_data)` still calls
-`instance.get_camera_rig()`, but that accessor is no longer defined in the
-current character script. Passing non-null camera Data takes this branch.
-This needs a source/API correction; the ready reference is `camera_rig`, but it
-is not initialized immediately after scene instantiation.
-
-Assigning camera Data through the editor avoids that factory branch, but does
-not resolve the separate `_enter_tree()` issue.
-
-### Wrong-root scene error is followed by a null access
-
-Both current factories cast the root to their expected class, then call
-`instance.free()` inside the `instance == null` branch. A failed cast leaves no
-typed instance to free. This only concerns malformed/replaced factory scenes;
-it requires retaining the original instantiated node for cleanup in source.
-
-These are documented observations, not fixes applied by this guide.
+`FPSControllerCamera.instantiate()` expects the UID-resolved scene to have an
+`FPSControllerCamera` root. If that scene is replaced with a different root,
+the current failure branch attempts to call `free()` on the failed typed cast
+and can report a follow-up null access. The supplied scene has the correct root.
+Keep its root class compatible or correct the factory when replacing the scene.
 
 ## Scene or UID cannot be loaded
 
@@ -53,6 +38,7 @@ Removing/renaming uniquely named children breaks script references.
 
 | Check | Reason |
 | --- | --- |
+| `controller.update()` | Required once after the character becomes ready |
 | Initialization errors | The controller may never reach normal physics processing |
 | Host Input Map | Current source does not install default actions |
 | Data action strings | Names must exactly match configured actions |

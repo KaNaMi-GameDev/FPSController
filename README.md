@@ -1,7 +1,10 @@
 # FPSController
 
+> **Important:** This documentation was created using AI. The module's code
+> itself was not created by AI.
+
 A reusable first-person character, independent camera rig, and generic Hands
-attachment anchor for **Godot 4.7.1**.
+attachment anchor for **Godot 4.8 or higher**.
 
 ![A first-person character, camera rig, and custom attachment](.docs/images/controller-overview.svg)
 
@@ -12,8 +15,10 @@ attachment anchor for **Godot 4.7.1**.
 2. Instance `fps_controller.tscn` in a 3D scene with a collision floor. Place its
    origin at the character's feet; keep the character upright at unit scale.
 3. Assign `FPSControllerData` to the character and `FPSControllerCameraData` to
-   its `CameraRig` child, or let initialization create default resources.
-4. Configure the Input Map: the current implementation does **not** create input
+   its `CameraRig` child. Missing resources are created by `update()`.
+4. After the character is ready, call its `update()` once. The scene and its
+   factory do not call this method automatically.
+5. Configure the Input Map: the current implementation does **not** create input
    actions. See [setup and bindings](.docs/getting-started.md#input-map).
 
 Default action names are `fps_move_left`, `fps_move_right`, `fps_move_forward`,
@@ -24,11 +29,10 @@ The camera is current and captures the mouse on startup by default. Mouse releas
 and click-to-capture are configurable. The library requires no game autoloads,
 weapon interfaces, or external assets.
 
-**Current-source caveats:** scene factories use UIDs, and the supplied scenes have
-`res://FPSController/` fallback paths. The current character initialization also
-contains unresolved reference-order/accessor issues. See
-[troubleshooting](.docs/troubleshooting.md#current-source-initialization-caveats)
-before integration; these documentation changes do not modify gameplay code.
+**Initialization:** `FPSController.instantiate()` assigns the supplied resources
+but does not call `update()`. Call `update()` after the character enters the tree
+and is ready, including when using the supplied scene directly. See
+[getting started](.docs/getting-started.md#applying-edits) for the setup sequence.
 
 ## Documentation
 

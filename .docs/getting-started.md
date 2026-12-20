@@ -4,7 +4,7 @@
 
 ## Requirements and installation
 
-The project targets Godot **4.7.1**. Copy the entire `FPSController` directory
+The module requires Godot **4.8 or higher**. Copy the entire `FPSController` directory
 into the destination project, keeping the scenes, scripts, `.gd.uid` files, and
 icons together. No game-specific autoload, editor plugin, or downloaded asset is
 required.
@@ -15,9 +15,8 @@ finish: the static factories load their scenes by UID. See
 [portability](architecture.md#uids-and-relocation) before renaming/moving files
 or copying only part of the folder.
 
-These are instructions for the supplied components, not a claim that the
-current character refactor is error-free. Its known initialization problems are
-listed in [troubleshooting](troubleshooting.md#current-source-initialization-caveats).
+The character must be initialized with one explicit `update()` call after it
+becomes ready. The camera rig initializes itself from its own `_ready()`.
 
 ## Build a first scene
 
@@ -58,6 +57,10 @@ Create unique resources for per-character tuning; do not assume scene instances
 always have separate assigned resources. Nodes do not store their disabled state
 in these resources. Each character creates its own capsule shape on update.
 
+The character scene does not call `update()` in `_ready()`. After the character
+enters the tree and becomes ready, call `controller.update()` once from your host
+script. The static factory assigns resources but does not initialize the body.
+
 ## Input Map
 
 Add these actions in **Project Settings > Input Map**. Bindings below are
@@ -84,7 +87,7 @@ gamepad look implementation or touch interface.
 
 ## First-run checks
 
-Once initialization succeeds, the rig makes its `Camera3D` current and captures
+After `controller.update()` succeeds, the rig makes its `Camera3D` current and captures
 the mouse by default. With the recommended Input Map, W moves forward, Shift
 selects run, Ctrl selects walk, Space jumps, and Escape toggles mouse capture
 (pressing it again recaptures).

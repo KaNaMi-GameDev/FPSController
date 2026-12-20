@@ -57,15 +57,16 @@ Rig root
         Landing offset
           Bobbing offset
             Shake offset
-              Camera
-                Hands
-                  Custom attachment pose
+                Transition offset
+                  Camera
+                    Hands
+                      Custom attachment pose
 ```
 
 Each child inherits all transforms above it. Step offset is before pitch;
-landing, bobbing, and shake are after pitch, so their local offsets follow the
-view orientation. This is transform composition, not simply addition of
-world-space vectors.
+landing, bobbing, shake, and transition offsets are after pitch, so their local
+offsets follow the view orientation. This is transform composition, not simply
+addition of world-space vectors.
 
 ## Step smoothing
 

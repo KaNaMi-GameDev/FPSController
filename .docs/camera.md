@@ -10,9 +10,9 @@
 reference is the actual rendering camera. Instance its supplied scene rather
 than attaching the script to an empty node.
 
-The rig owns yaw, pitch, step/landing/bobbing/shake pivots, a `Camera3D`, and
-Hands. It does not depend on `FPSController` or `FPSControllerData`. Its own
-resource is `FPSControllerCameraData`.
+The rig owns yaw, pitch, step/landing/bobbing/shake/transition pivots, a
+`Camera3D`, and Hands. It does not depend on `FPSController` or
+`FPSControllerData`. Its own resource is `FPSControllerCameraData`.
 
 ## Mouse look and capture
 
@@ -75,6 +75,14 @@ Angles are local yaw/pitch **in radians**. Scripted methods still clamp pitch,
 emit `look_changed`, and work while mouse input is disabled or blocked.
 They do not rotate the character body.
 
+## Pose transitions
+
+`set_pose(yaw, pitch, offset)` applies yaw, pitch, and the transition-pivot
+offset immediately and cancels an active pose tween. `animate_pose(...)` tweens
+those same three values in parallel, then emits `pose_transition_finished`.
+These pose methods assign pitch directly; use `set_look()` if you need the
+configured vertical look limits applied.
+
 ## FOV
 
 The camera target is the selected FOV plus `camera_fov_modifier`, clamped to
@@ -101,9 +109,10 @@ added. Editing `camera.fov` directly does not replace the rig's stored target.
 ## Look while the body is disabled
 
 Set `controller.camera_independent_input = true` before calling
-`controller.set_disabled(true)`. This leaves look/capture available but does not
-stop gravity or detach the camera. Set rig `input_enabled = false` to suppress
-mouse look independently of movement.
+`controller.set_disabled(true)`. This leaves look/capture available while
+pausing character physics, including gravity and collision movement. It does
+not detach the camera. Set rig `input_enabled = false` to suppress mouse look
+independently of movement.
 
 For movement with the cursor released, also set
 `movement_requires_mouse_capture = false`. To continue movement while another

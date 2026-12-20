@@ -10,19 +10,19 @@ Normal onready references and methods using them require a ready scene.
 
 | Static method | Result |
 | --- | --- |
-| `FPSController.instantiate(controller_data = null, camera_data = null)` | Character scene with optional resources assigned |
+| `FPSController.instantiate(controller_data = null, camera_data = null, pack_uid_override = "")` | Character scene with optional resources and scene UID override |
 | `FPSControllerCamera.instantiate(camera_data = null)` | Independent camera scene with optional resource assigned |
 
-Both factories load `PACK_UID`; Godot must have imported the scenes. Both return
-their class type or null on load failure. The character's non-null `camera_data`
-branch currently calls a removed accessor: see
-[initialization caveats](troubleshooting.md#current-source-initialization-caveats).
-Do not rely on that branch until the underlying refactor is corrected.
+Each factory loads its class's `PACK_UID`; Godot must have imported the scenes.
+Both return their class type or null when loading fails. The character factory
+assigns its resources but does not call `update()`. Add the controller to the
+tree, then call `update()` after it is ready. The camera rig calls its own
+`update()` from `_ready()`. A wrong-root camera scene can hit the failure
+described in [troubleshooting](troubleshooting.md#camera-factory-with-a-wrong-scene-root).
 
 Set node export options before `add_child()`, and access normal onready fields
-after readiness. Current character `_enter_tree()` also has an onready ordering
-issue, so the example below is a normal post-initialization integration pattern,
-not a workaround for it.
+after readiness. A parent can call `controller.update()` from its `_ready()`
+after the controller child is ready.
 
 ## FPSController
 
@@ -41,7 +41,7 @@ not a workaround for it.
 | Method | Result / behavior |
 | --- | --- |
 | `update()` | Apply capsule, masks, eye height, snap, movement resets, and rig update |
-| `set_disabled(state: bool)` | Lock/unlock input; locking immediately zeros X/Z velocity |
+| `set_disabled(state: bool)` | Lock/unlock input and character physics processing; locking immediately zeros X/Z velocity |
 | `is_disabled() -> bool` | Current node input lock |
 | `is_grounded() -> bool` | Last computed floor/step state; false in flight |
 | `is_moving() -> bool` | Accepted nonzero movement input |
@@ -70,10 +70,11 @@ clear `velocity` and reset camera effects/fall tracking.
 | `movement_started` | Input-driven moving state becomes true |
 | `movement_stopped` | Input-driven moving state becomes false |
 | `move_type_changed(move_type: FPSControllerData.MoveType)` | Selected movement mode changes |
+| `height_changed(new_height: float)` | World Y changes by at least `height_change_threshold`; value is rounded |
 
 Connect before a later explicit `update()` if you need that update's result.
-A parent connecting in its `_ready()` will normally miss the child's initial
-update signal because children become ready first.
+The character does not update automatically in `_ready()`, so a parent can
+connect in its `_ready()` and then call `controller.update()`.
 
 ```gdscript
 extends Node3D
@@ -82,6 +83,7 @@ extends Node3D
 
 func _ready() -> void:
 	controller.landed.connect(_on_landed)
+	controller.update()
 
 func _on_landed(fall_distance: float, impact_amplitude: float) -> void:
 	print("Landing distance: %s; visual amplitude: %s" % [
@@ -98,7 +100,8 @@ controller. `landed` is not emitted for every tiny floor contact.
 
 All are ready-time references: `camera_rotation_h`, `camera_rotation_v`,
 `camera_pivot_stepping`, `camera_pivot_landing`, `camera_pivot_bobbing`,
-`camera_pivot_shake` (`Node3D`); `camera` (`Camera3D`); and `hands`
+`camera_pivot_shake`, `camera_pivot_transition` (`Node3D`); `camera`
+(`Camera3D`); and `hands`
 (`FPSControllerHands`).
 
 Prefer the rig's methods to editing procedural pivot offsets directly: its
@@ -115,6 +118,8 @@ physics processing will otherwise overwrite those offsets.
 | `set_look(look_angles: Vector2)` | Set yaw and clamped pitch, emit `look_changed` |
 | `look(look_delta: Vector2)` | Add radians to current yaw/pitch |
 | `get_yaw_basis() -> Basis` | World basis of horizontal look pivot |
+| `set_pose(yaw: float, pitch: float, offset: Vector3)` | Apply a pose immediately and cancel an active pose tween |
+| `animate_pose(yaw, pitch, offset, duration, trans_type, ease_type)` | Tween pose values in parallel and emit `pose_transition_finished` |
 | `set_target_fov(field_of_view: float, instant: bool = false)` | Store target; optionally apply target plus modifier immediately |
 | `set_motion_state(motion_velocity: Vector3, grounded: bool, moving: bool, selected_speed: float = 0.0)` | Supply bobbing and step-recovery inputs |
 | `get_bobbing_origin() -> Vector3` | Current local bobbing offset |
@@ -137,6 +142,7 @@ step recovery when actual horizontal speed is low.
 | --- | --- |
 | `updated` | Rig configuration reapplied |
 | `look_changed(look_angles: Vector2)` | `set_look()`/`look()` or mouse look changes/reapplies angles |
+| `pose_transition_finished` | A call to `animate_pose()` finishes |
 
 Update calls `set_look()`, so `look_changed` can be emitted even if the numerical
 angles did not change.

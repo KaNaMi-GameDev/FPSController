@@ -17,9 +17,9 @@ automatically rotated by mouse look.
 
 | Mode | Default speed | Selection |
 | --- | --- | --- |
-| `NORMAL` | `5.0` | No eligible walk/run request |
-| `WALK` | `2.0` | Walking requested and enabled |
-| `RUN` | `10.0` | Running requested and enabled; takes precedence over walking |
+| `NORMAL` | `2.5` | No eligible walk/run request |
+| `WALK` | `1.0` | Walking requested and enabled |
+| `RUN` | `7.5` | Running requested and enabled; takes precedence over walking |
 
 Walk/run selection requires movement input and either grounding from the
 previous movement step or flight mode. A moving airborne character normally
@@ -40,7 +40,7 @@ new_velocity = lerp(current_velocity, target_velocity, weight)
 ```
 
 `move_acceleration` is the rate while input is present; `move_friction` is the
-rate when it is absent. Defaults are `2.5` and `5.0`. These are response rates,
+rate when it is absent. Defaults are `2.5` and `10.0`. These are response rates,
 not a constant acceleration in units/second-squared. A zero rate prevents that
 blend from changing velocity.
 

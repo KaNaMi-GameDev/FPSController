@@ -51,7 +51,7 @@ implement an inventory, item switching, shooting, or animation state machine.
   Mermaid diagrams provide additional flow and lifecycle views.
 
 Start with the
-[current-source initialization notes](troubleshooting.md#current-source-initialization-caveats)
+[character initialization notes](troubleshooting.md#character-initialization)
 if using the character scene or its factory.
 
 [Next: Getting started](getting-started.md)

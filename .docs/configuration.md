@@ -12,6 +12,7 @@ values are safe. Prefer finite, physically meaningful values.
 | Property | Default | Purpose |
 | --- | --- | --- |
 | `data` | null | `FPSControllerData`; created on update if missing |
+| `camera_data` | null | `FPSControllerCameraData`; assigned to the rig by controller `update()` and created if missing |
 | `camera_independent_input` | false | Keep rig input available when character disabled |
 | `camera_sync_motion` | true | Feed rig movement state, FOV, steps, and landing animation |
 | `movement_follows_camera` | true | Camera-relative rather than character-relative movement |
@@ -27,7 +28,7 @@ Turning motion synchronization off sends a stationary motion state to the rig.
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `general_start_disabled` | false | Initial input-disabled state; read on first successful update |
+| `general_start_disabled` | false | Initial input lock read by `update()`; that call still enables physics processing |
 | `collision_radius` | 0.45 | Capsule radius; Inspector starts at 0.01 |
 | `collision_height` | 1.95 | Total capsule height; must be at least twice radius |
 | `collision_layer` | 1 | Character physics layer bitmask |
@@ -44,14 +45,14 @@ physics/unhandled input, and block rig input. Correct dimensions and call
 | --- | --- | --- |
 | `move_enabled` | true | Accept movement and jump requests |
 | `move_acceleration` | 2.5 | Velocity response rate while movement requested |
-| `move_friction` | 5.0 | Velocity response rate without movement request |
+| `move_friction` | 10.0 | Velocity response rate without movement request |
 | `move_walk_enabled` | true | Allow WALK selection |
 | `move_walk_toggled` | false | Toggle walking instead of holding action |
 | `move_run_enabled` | true | Allow RUN selection |
 | `move_run_toggled` | false | Toggle running instead of holding action |
-| `move_speed_normal` | 5.0 | NORMAL target speed |
-| `move_speed_walk` | 2.0 | WALK target speed |
-| `move_speed_run` | 10.0 | RUN target speed |
+| `move_speed_normal` | 2.5 | NORMAL target speed |
+| `move_speed_walk` | 1.0 | WALK target speed |
+| `move_speed_run` | 7.5 | RUN target speed |
 
 Speeds are units/second; acceleration/friction are exponential response rates.
 Run wins over held walk if both are eligible. See [movement](movement.md).
@@ -96,6 +97,15 @@ Landing animation timings/enabling live in camera Data. Character
 | `input_jump` | `fps_jump` |
 
 The host must configure the Input Map. No automatic registration is present.
+
+### Height
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `height_change_threshold` | 1.0 | Minimum absolute root-Y change before `height_changed` is emitted |
+
+The signal carries the rounded current world Y. A threshold of `0.0` emits on
+every physics update.
 
 ## FPSControllerCamera node
 
