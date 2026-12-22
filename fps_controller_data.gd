@@ -10,7 +10,7 @@ enum MoveType {NORMAL, WALK, RUN}
 @export var general_start_disabled: bool
 
 @export_group("Collision", "collision_")
-@export_range(0.01, 2.0, 0.01, "or_greater") var collision_radius: float = 0.45
+@export_range(0.01, 2.0, 0.01, "or_greater") var collision_radius: float = 0.27
 @export_range(0.02, 4.0, 0.01, "or_greater") var collision_height: float = 1.95
 @export_flags_3d_physics var collision_layer: int = 1
 @export_flags_3d_physics var collision_mask: int = 1

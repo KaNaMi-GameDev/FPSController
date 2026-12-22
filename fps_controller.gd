@@ -224,6 +224,14 @@ func get_current_speed() -> float:
 	return _current_speed
 
 
+func get_last_reported_height() -> float:
+	return _last_reported_height
+
+
+func get_fall_peak() -> float:
+	return _fall_peak
+
+
 func get_current_bobbing_origin() -> Vector3:
 	return camera_rig.get_bobbing_origin()
 
